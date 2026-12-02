@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { META,PARAGRAPHS,BEATS,NOTES,PLACES,ERAS,DEFAULT_STATE,COVER } from '../src/content/script.js';
+import { META,PARAGRAPHS,BEATS,NOTES,SUPPLEMENTS,PLACES,ERAS,DEFAULT_STATE,COVER } from '../src/content/script.js';
 import { stateAt,explorationState } from '../src/story/state.js';
 const poses=new Set(['stand','sit','bow','walk','point','knock','proud','plant']);
 const errors=[];
@@ -12,7 +12,23 @@ function state(s,label){for(const [key,value] of Object.entries(s||{}))check(key
   for(const [id,p] of Object.entries(s?.people||{})){check(vector(p.pos),`${label} ${id} 人物座標無效`);check(poses.has(p.pose),`${label} ${id} 姿勢無效`);if(p.path)check(Array.isArray(p.path)&&p.path.length>1&&p.path.every(a=>vector(a)),`${label} ${id} 路徑無效`);if(p.lookAt)check(vector(p.lookAt,2),`${label} ${id} 注視座標無效`);if(p.face!==undefined)check(Number.isFinite(p.face),`${label} ${id} 朝向無效`);}
 }
 for(const b of BEATS){check(!ids.has(b.id),`分句 id 重複：${b.id}`);ids.add(b.id);check(paras.has(b.para),`${b.id} 段落不存在`);camera(b.camera,b.id);state(b.state,b.id);}
-for(const n of NOTES)check(paras.get(n.p)?.text.includes(n.key),`注釋未出現於原文：${n.p} ${n.key}`);
+function located(item,label){
+  const para=paras.get(item.p);check(!!para,`${label} 段落不存在：${item.p}`);if(!para)return null;
+  const context=item.at===undefined?para.text:item.at;
+  const base=item.at===undefined?0:para.text.indexOf(item.at),offset=context.indexOf(item.key);
+  check(typeof item.key==='string'&&item.key.length>0&&base>=0&&offset>=0,`${label} 無法定位：${item.p} ${item.key}`);
+  if(base<0||offset<0||!item.key)return null;
+  const start=base+offset,end=start+item.key.length;let beatStart=0,contained=false;
+  for(const beat of BEATS.filter(b=>b.para===item.p)){const beatEnd=beatStart+beat.text.length;if(start>=beatStart&&end<=beatEnd)contained=true;beatStart=beatEnd;}
+  check(contained,`${label} 跨越分句：${item.p} ${item.key}`);return {p:item.p,start,end};
+}
+for(const [i,n] of NOTES.entries()){check(n.n===i+1,`注釋編號應為 ${i+1}，實際為 ${n.n}`);located(n,`注釋 ${n.n}`);}
+const supplementRanges=[];
+for(const [i,s] of SUPPLEMENTS.entries()){
+  check(!!(s.gloss||s.detail),`藍字 ${i+1} 需要 gloss 或 detail`);
+  const range=located(s,`藍字 ${i+1}`);if(!range)continue;
+  check(!supplementRanges.some(r=>r.p===range.p&&range.start<r.end&&r.start<range.end),`藍字定位重疊：${s.p} ${s.key}`);supplementRanges.push(range);
+}
 for(const p of PLACES){check(ids.has(p.beat),`地點 ${p.id} 引用不存在的句子`);check(vector(p.pos),`地點 ${p.id} 座標無效`);}
 for(const e of ERAS)check(ids.has(e.beat),`時期 ${e.id} 引用不存在的句子`);
 state(COVER.state,'封面');camera(COVER.camera,'封面');state(DEFAULT_STATE,'預設');

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { stageRect } from '../core/stage.js';
-import { META,PARAGRAPHS,BEATS,NOTES,PLACES,ERAS } from '../content/script.js';
-export function loadPreferences(){try{return {...{vertical:true,gloss:false,sound:false,quality:'auto',collapsed:false},...JSON.parse(localStorage.getItem('xjx-preferences')||'{}')};}catch{return {vertical:true,gloss:false,sound:false,quality:'auto',collapsed:false};}}
+import { META,PARAGRAPHS,BEATS,NOTES,SUPPLEMENTS,PLACES,ERAS } from '../content/script.js';
+export function loadPreferences(){try{return {...{vertical:true,reveal:true,gloss:false,sound:false,quality:'auto',collapsed:false},...JSON.parse(localStorage.getItem('xjx-preferences')||'{}')};}catch{return {vertical:true,reveal:true,gloss:false,sound:false,quality:'auto',collapsed:false};}}
 export function createUI(app,prefs){
   const mobile=matchMedia('(max-width:759px)');if(mobile.matches)prefs.collapsed=true;
   mobile.addEventListener('change',e=>{if(e.matches){prefs.collapsed=true;applyPreferences();}});
@@ -12,13 +12,14 @@ export function createUI(app,prefs){
   <button data-action="vertical" title="直書／橫書" aria-label="切換直書與橫書">↕<span>直書</span></button>
   <button data-action="gloss" title="語譯（G）" aria-label="顯示語譯">譯<span>語譯</span></button>
   <button data-action="notes" title="注釋" aria-label="顯示注釋">注<span>注釋</span></button>
+  <button data-action="reveal" title="藍字逐步顯示（B）" aria-label="藍字逐步顯示">藍<span>藍字</span></button>
   <button data-action="sound" title="聲音（M）" aria-label="開關聲音">♫<span>聲音</span></button>
   <label class="quality-control" title="畫質"><span>畫質</span><select id="quality" aria-label="畫質"><option value="auto">自動</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
   <button data-action="fullscreen" title="全螢幕（F）" aria-label="切換全螢幕">⛶<span>全螢幕</span></button><button data-action="help" title="操作說明（?）" aria-label="操作說明">?<span>說明</span></button></nav>
   <section id="cover" class="cover"><div class="eyebrow">明・歸有光</div><h1></h1><p class="cover-line">一間書齋，盛著三代人的身影。</p><div class="cover-rule"></div><div class="cover-actions"><button id="start" class="primary" disabled>正在構築庭院……</button><button id="explore-start" disabled>自由探索 ↗</button></div><p class="disclaimer"></p></section>
   <div id="webgl-message" hidden role="status"></div>
   <section id="explore-bar" hidden aria-label="探索時期"><span>時期</span><select id="era" aria-label="選擇時期"></select><label><input id="cutaway" type="checkbox"> 掀開屋頂</label><span class="explore-hint">拖曳環視・滾輪縮放</span></section>
-  <aside id="text-panel" aria-label="原文面板"><button id="panel-toggle" aria-label="收合原文面板" title="收合原文（H）">›</button><div class="panel-heading"><span id="para-num"></span><h2 id="para-theme"></h2></div><div id="passage" tabindex="0" aria-label="段落原文"></div><button id="question" class="question-button">想一想 <span>＋</span></button><div class="panel-footer">點選句子跳轉・點底線讀注釋</div></aside>
+  <aside id="text-panel" aria-label="原文面板"><button id="panel-toggle" aria-label="收合原文面板" title="收合原文（H）">›</button><div class="panel-heading"><h2 id="para-num"></h2><button id="paragraph-extra" hidden>補充</button></div><div id="passage" tabindex="0" aria-label="段落原文"></div><div class="panel-footer">點選句子跳轉・點底線讀注釋</div></aside>
   <div id="world-labels"></div><div id="labels" aria-label="場景地點"></div><div id="bubbles"></div><article id="card" hidden><button id="card-close" aria-label="關閉說明卡">×</button><div class="eyebrow">閱讀線索</div><h2></h2><p></p><button id="card-jump" hidden>跳到這句 →</button></article>
   <div id="effect-caption" aria-live="polite"></div><section id="reading" hidden aria-label="目前句子"><div class="reading-top"><span id="beat-context"></span><span class="read-hint">← 上一句 <b>／</b> 下一句 →</span></div><div id="subtitle"></div><div id="gloss" hidden></div><div class="navigation"><button id="prev" aria-label="上一句">←</button><div id="timeline" aria-label="段落時間軸"></div><span id="counter"></span><button id="next" aria-label="下一句">→</button></div></section>
   <dialog id="dialog"><button id="dialog-close" aria-label="關閉視窗">×</button><h2></h2><div class="dialog-body"></div></dialog><div id="toast" role="status"></div><div id="debug" hidden></div>`;
@@ -27,28 +28,85 @@ export function createUI(app,prefs){
   const save=()=>{try{localStorage.setItem('xjx-preferences',JSON.stringify(prefs));}catch{}};
   function preference(key,value){prefs[key]=value;save();applyPreferences();}
   function applyPreferences(){document.body.classList.toggle('horizontal',!prefs.vertical);document.body.classList.toggle('panel-collapsed',prefs.collapsed);$('gloss').hidden=!prefs.gloss;
-    for(const [key,pressed] of [['vertical',prefs.vertical],['gloss',prefs.gloss],['sound',prefs.sound],['notes',notes]])document.querySelector(`[data-action="${key}"]`).setAttribute('aria-pressed',String(pressed));
+    for(const [key,pressed] of [['vertical',prefs.vertical],['gloss',prefs.gloss],['sound',prefs.sound],['notes',notes],['reveal',prefs.reveal]])document.querySelector(`[data-action="${key}"]`).setAttribute('aria-pressed',String(pressed));
     $('quality').value=prefs.quality;document.querySelector('[data-action="vertical"] span').textContent=prefs.vertical?'直書':'橫書';$('panel-toggle').textContent=prefs.collapsed?'‹':'›';$('panel-toggle').setAttribute('aria-label',prefs.collapsed?'展開原文面板':'收合原文面板');}
   for(const p of PARAGRAPHS){const group=document.createElement('div');group.className='timeline-group';const name=document.createElement('span');name.textContent=p.num;group.append(name);for(const b of BEATS.filter(b=>b.para===p.id)){const btn=document.createElement('button');btn.title=b.text;btn.setAttribute('aria-label',`第${p.num}段：${b.text}`);btn.dataset.beat=b.id;btn.onclick=()=>actions.goTo?.(b.id);group.append(btn);}$('timeline').append(group);}
   for(const era of ERAS){const option=document.createElement('option');option.value=era.beat;option.textContent=era.name;$('era').append(option);}$('era').value='b38';
-  function annotatedText(beat,used){const fragment=document.createDocumentFragment();const matching=notes?NOTES.filter(n=>n.p===beat.para&&!used.has(n.key)&&beat.text.includes(n.key)):[];let offset=0;
-    while(offset<beat.text.length){let best=null,at=Infinity;for(const n of matching){if(used.has(n.key))continue;const i=beat.text.indexOf(n.key,offset);if(i>=0&&i<at){at=i;best=n;}}if(!best){fragment.append(beat.text.slice(offset));break;}fragment.append(beat.text.slice(offset,at));const term=document.createElement('span');term.className='note-term';term.textContent=best.key;term.tabIndex=0;term.role='button';term.setAttribute('aria-label',`${best.key}：讀注釋`);const open=e=>{e.stopPropagation();modal(best.key,best.note);};term.onclick=open;term.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(e);}};fragment.append(term);used.add(best.key);offset=at+best.key.length;}
+  const beatRanges=new Map();
+  for(const para of PARAGRAPHS){let start=0;for(const beat of BEATS.filter(b=>b.para===para.id)){beatRanges.set(beat.id,{start,end:start+beat.text.length});start+=beat.text.length;}}
+  function locate(item){const text=PARAGRAPHS.find(p=>p.id===item.p).text;const start=item.at===undefined?text.indexOf(item.key):text.indexOf(item.at)+item.at.indexOf(item.key);return {...item,start,end:start+item.key.length};}
+  const noteRanges=NOTES.map(locate),supplementRanges=SUPPLEMENTS.map((item,id)=>({...locate(item),id}));
+  let revealed=new Set(),backTo=null;
+  const supplementsFor=beat=>{const range=beatRanges.get(beat.id);return supplementRanges.filter(s=>s.p===beat.para&&s.start>=range.start&&s.end<=range.end).sort((a,b)=>a.start-b.start);};
+  function textBody(parts){const body=document.createElement('div');for(const [text,blue] of parts){if(!text)continue;const p=document.createElement('p');p.textContent=text;if(blue)p.className='blue-extra';body.append(p);}return body;}
+  function noteModal(note){modal(note.key,textBody([[note.note,false],[note.extra,true]]));}
+  function supplementModal(item){modal(item.title||item.key,textBody([[item.gloss,true],[item.detail,true]]));}
+  function activate(el,open){el.tabIndex=0;el.role='button';el.onclick=e=>{e.stopPropagation();open();};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();open();}};}
+  function syncReveal(){
+    $('subtitle').querySelectorAll('.supplement-term').forEach(el=>{const box=el.querySelector('.supplement-gloss');if(box){box.hidden=!revealed.has(Number(el.dataset.supplement));el.setAttribute('aria-expanded',String(!box.hidden));}});
+    positionGlosses();
+    const index=BEATS.indexOf(currentBeat),items=supplementsFor(currentBeat).filter(s=>s.gloss);
+    $('prev').disabled=index===0&&!(prefs.reveal&&items.some(s=>revealed.has(s.id)));
+    $('next').disabled=index===BEATS.length-1&&!(prefs.reveal&&items.some(s=>!revealed.has(s.id)));
+  }
+  function positionGlosses(){
+    const bounds=$('subtitle').getBoundingClientRect();
+    $('subtitle').querySelectorAll('.supplement-gloss:not([hidden])').forEach(box=>{box.style.transform='';const rect=box.getBoundingClientRect();const shift=Math.max(bounds.left-rect.left,Math.min(0,bounds.right-rect.right));box.style.transform=`translateX(${shift}px)`;});
+  }
+  addEventListener('resize',positionGlosses);
+  function toggleSupplement(item){revealed.has(item.id)?revealed.delete(item.id):revealed.add(item.id);syncReveal();}
+  function navigate(direction){
+    if(mode==='guide'){
+      const items=supplementsFor(currentBeat).filter(s=>s.gloss);
+      if(prefs.reveal){const item=direction>0?items.find(s=>!revealed.has(s.id)):[...items].reverse().find(s=>revealed.has(s.id));if(item){toggleSupplement(item);return;}}
+      const index=BEATS.indexOf(currentBeat);if(index+direction<0||index+direction>=BEATS.length)return;
+      backTo=direction<0&&prefs.reveal?BEATS[index-1].id:null;
+    }
+    direction>0?actions.next?.():actions.prev?.();
+  }
+  function annotatedText(beat,subtitle=false){
+    const fragment=document.createDocumentFragment(),range=beatRanges.get(beat.id);
+    const matching=notes?noteRanges.filter(n=>n.p===beat.para&&n.start>=range.start&&n.end<=range.end):[];
+    const supplements=supplementsFor(beat);let parent=fragment;
+    for(let i=0;i<beat.text.length;){
+      const position=range.start+i,item=supplements.find(s=>s.start<=position&&position<s.end);
+      if(item&&position===item.start){
+        const term=document.createElement('span');term.className='supplement-term';term.dataset.supplement=item.id;term.setAttribute('aria-label',`${item.key}：看解釋`);
+        activate(term,()=>subtitle&&item.gloss?toggleSupplement(item):supplementModal(item));fragment.append(term);parent=term;
+      }
+      const char=String.fromCodePoint(beat.text.codePointAt(i)),note=matching.find(n=>n.start<=position&&position<n.end);
+      if(note){const term=document.createElement('span');term.className='note-term';term.textContent=char;if(!item){term.setAttribute('aria-label',`${note.key}：讀注釋`);activate(term,()=>noteModal(note));}parent.append(term);}else parent.append(char);
+      const end=position+char.length;
+      for(const n of matching.filter(n=>n.end===end)){
+        const marker=document.createElement('button');marker.className='note-number';marker.textContent=n.n<=20?String.fromCodePoint(0x2460+n.n-1):n.n<=35?String.fromCodePoint(0x3251+n.n-21):n.n<=50?String.fromCodePoint(0x32b1+n.n-36):String(n.n);if(n.n>50)marker.classList.add('number-circle');marker.setAttribute('aria-label',`注釋${n.n}：${n.key}`);activate(marker,()=>noteModal(n));parent.append(marker);
+      }
+      if(item&&end===item.end){
+        if(!item.gloss){const marker=document.createElement('button');marker.className='supplement-detail';marker.textContent='補';marker.setAttribute('aria-label',`${item.title||item.key}：補充`);activate(marker,()=>supplementModal(item));parent.append(marker);}
+        if(subtitle&&item.gloss){
+          const box=document.createElement('span');box.className='supplement-gloss';box.hidden=!revealed.has(item.id);box.textContent=item.gloss;box.onclick=e=>e.stopPropagation();
+          if(item.detail){const more=document.createElement('button');more.textContent='補充 ›';activate(more,()=>modal(item.title||item.key,textBody([[item.detail,true]])));box.append(more);}
+          parent.append(box);parent.setAttribute('aria-expanded',String(!box.hidden));
+        }
+        parent=fragment;
+      }
+      i+=char.length;
+    }
     return fragment;
   }
-  function passage(beat){const para=PARAGRAPHS.find(p=>p.id===beat.para);$('para-num').textContent=`第${para.num}段`;$('para-theme').textContent=para.theme;$('chapter-chip').textContent=`第${para.num}段 · ${para.theme.split('——')[0]}`;$('passage').replaceChildren();const used=new Set();
-    for(const b of BEATS.filter(b=>b.para===beat.para)){const el=document.createElement('span');el.className='sentence'+(b.id===beat.id?' current':'');el.dataset.beat=b.id;el.tabIndex=0;el.role='button';el.setAttribute('aria-label',`跳到${b.id}：${b.text}`);if(b.id===beat.id)el.setAttribute('aria-current','step');el.append(annotatedText(b,used));el.onclick=()=>actions.goTo?.(b.id);el.onkeydown=e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();actions.goTo?.(b.id);}};$('passage').append(el);}
+  function passage(beat){const para=PARAGRAPHS.find(p=>p.id===beat.para);$('para-num').textContent=`第${para.num}段`;$('chapter-chip').textContent=`第${para.num}段`;$('paragraph-extra').hidden=!para.extra;$('paragraph-extra').onclick=()=>modal(`第${para.num}段・補充`,textBody([[para.extra,true]]));$('passage').replaceChildren();
+    for(const b of BEATS.filter(b=>b.para===beat.para)){const el=document.createElement('span');el.className='sentence'+(b.id===beat.id?' current':'');el.dataset.beat=b.id;el.tabIndex=0;el.role='button';el.setAttribute('aria-label',`跳到${b.id}：${b.text}`);if(b.id===beat.id)el.setAttribute('aria-current','step');el.append(annotatedText(b));el.onclick=()=>actions.goTo?.(b.id);el.onkeydown=e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();actions.goTo?.(b.id);}};$('passage').append(el);}
     requestAnimationFrame(()=>{$('passage').querySelector('.current')?.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});});
   }
   function modal(title,body){$('dialog').querySelector('h2').textContent=title;const target=$('dialog').querySelector('.dialog-body');target.replaceChildren();if(typeof body==='string'){const p=document.createElement('p');p.textContent=body;target.append(p);}else target.append(body);if(!$('dialog').open)$('dialog').showModal();}
-  function help(){const div=document.createElement('div');const p=document.createElement('p');p.textContent='用鍵盤或簡報筆逐句閱讀。可拖曳場景環視，探索模式可選擇時期與地點。手機左右滑動可換句。';div.append(p);const table=document.createElement('table');for(const [key,desc] of [['→ ↓ PageDown 空白鍵 Enter','下一句'],['← ↑ PageUp Backspace','上一句'],['Home / End','第一句／最後一句'],['1～6','各段第一句'],['H / G / M','原文面板／語譯／聲音'],['E / F / ?','探索／全螢幕／說明']]){const tr=document.createElement('tr');for(const text of [key,desc]){const td=document.createElement('td');td.textContent=text;tr.append(td);}table.append(tr);}div.append(table);const disclaimer=document.createElement('p');disclaimer.textContent=META.disclaimer;div.append(disclaimer);modal('操作說明',div);}
+  function help(){const div=document.createElement('div');const p=document.createElement('p');p.textContent='用鍵盤或簡報筆逐句閱讀。可拖曳場景環視，探索模式可選擇時期與地點。手機左右滑動可換句。藍字可點選看解釋；開啟逐步顯示時，按下一句會先依序顯示藍字解釋。';div.append(p);const table=document.createElement('table');for(const [key,desc] of [['→ ↓ PageDown 空白鍵 Enter','下一句'],['← ↑ PageUp Backspace','上一句'],['Home / End','第一句／最後一句'],['1～6','各段第一句'],['B','藍字逐步顯示 開／關'],['H / G / M','原文面板／語譯／聲音'],['E / F / ?','探索／全螢幕／說明']]){const tr=document.createElement('tr');for(const text of [key,desc]){const td=document.createElement('td');td.textContent=text;tr.append(td);}table.append(tr);}div.append(table);const disclaimer=document.createElement('p');disclaimer.textContent=META.disclaimer;div.append(disclaimer);modal('操作說明',div);}
   function toast(text){$('toast').textContent=text;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2600);}
   function card(data,jump){$('card').hidden=false;$('card').querySelector('h2').textContent=data.title;$('card').querySelector('p').textContent=data.body;$('card-jump').hidden=!jump;$('card-jump').onclick=()=>actions.goTo?.(jump);}
   function setMode(value){mode=value;document.body.dataset.mode=value;$('cover').hidden=value!=='cover';$('reading').hidden=value!=='guide';$('text-panel').hidden=value!=='guide';$('explore-bar').hidden=value!=='explore';$('labels').hidden=value!=='explore';document.querySelector('[data-action="mode"] span').textContent=value==='explore'?'導覽':'探索';document.querySelector('[data-action="mode"]').setAttribute('aria-pressed',String(value==='explore'));if(value!=='guide')$('bubbles').replaceChildren();}
   function clearLabels(){labels=[];$('labels').replaceChildren();}
   function exploreLabels(state){clearLabels();for(const p of PLACES){if(p.requires&&!state[p.requires])continue;const el=document.createElement('button');el.className='place-label';el.textContent=p.name;el.setAttribute('aria-label',`探索${p.name}`);el.onclick=()=>{actions.focus?.(p);card({title:p.name,body:p.desc},p.beat);};$('labels').append(el);labels.push({el,pos:new T.Vector3(...p.pos)});}}
   function setEra(value){$('era').querySelector('[data-current]')?.remove();if(!ERAS.some(e=>e.beat===value)){const option=document.createElement('option');option.value=value;option.textContent='目前句子';option.dataset.current='';$('era').append(option);}$('era').value=value;$('cutaway').checked=false;}
-  function showGuide(beat,index){currentBeat=beat;setMode('guide');$('subtitle').textContent=beat.text;$('gloss').textContent=beat.gloss;$('counter').textContent=`${index+1} / ${BEATS.length}`;$('beat-context').textContent=`第${PARAGRAPHS.find(p=>p.id===beat.para).num}段 · ${String(index+1).padStart(2,'0')}`;
-    $('prev').disabled=index===0;$('next').disabled=index===BEATS.length-1;passage(beat);document.querySelectorAll('[data-beat]').forEach(el=>{if(el.closest('#timeline')){el.classList.toggle('active',el.dataset.beat===beat.id);if(el.dataset.beat===beat.id)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');}});
+  function showGuide(beat,index){currentBeat=beat;revealed=new Set(backTo===beat.id?supplementsFor(beat).filter(s=>s.gloss).map(s=>s.id):[]);backTo=null;setMode('guide');$('subtitle').replaceChildren(annotatedText(beat,true));$('gloss').textContent=beat.gloss;$('counter').textContent=`${index+1} / ${BEATS.length}`;$('beat-context').textContent=`第${PARAGRAPHS.find(p=>p.id===beat.para).num}段 · ${String(index+1).padStart(2,'0')}`;
+    syncReveal();passage(beat);document.querySelectorAll('[data-beat]').forEach(el=>{if(el.closest('#timeline')){el.classList.toggle('active',el.dataset.beat===beat.id);if(el.dataset.beat===beat.id)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');}});
     $('card').hidden=true;$('bubbles').replaceChildren();bubbles=[];
     for(const b of beat.bubbles||[]){const el=document.createElement('div');el.className='bubble';if(b.label){const label=document.createElement('small');label.textContent=b.label;el.append(label);}const text=document.createElement('span');text.textContent=b.text;el.append(text);$('bubbles').append(el);bubbles.push({el,who:b.who});}
     applyPreferences();
@@ -68,14 +126,14 @@ export function createUI(app,prefs){
     const bark=$('bark');if(bark){if(t>bark.until)bark.hidden=true;else place(bark,bark.pos);}
   }
   function bark(pos,t){let el=$('bark');if(!el){el=document.createElement('div');el.id='bark';el.className='bark';$('bubbles').append(el);}el.textContent='汪！';el.pos=new T.Vector3(pos.x,pos.y+1,pos.z);el.until=t+.6;}
-  function doAction(action){if(action==='vertical'){preference('vertical',!prefs.vertical);passage(currentBeat);}if(action==='gloss')preference('gloss',!prefs.gloss);if(action==='sound'){preference('sound',!prefs.sound);actions.sound?.(prefs.sound);}if(action==='notes'){notes=!notes;applyPreferences();passage(currentBeat);}if(action==='help')help();if(action==='fullscreen')actions.fullscreen?.();if(action==='mode')actions.mode?.();}
+  function doAction(action){if(action==='vertical'){preference('vertical',!prefs.vertical);passage(currentBeat);}if(action==='gloss')preference('gloss',!prefs.gloss);if(action==='sound'){preference('sound',!prefs.sound);actions.sound?.(prefs.sound);}if(action==='notes'){notes=!notes;applyPreferences();passage(currentBeat);$('subtitle').replaceChildren(annotatedText(currentBeat,true));positionGlosses();}if(action==='reveal'){preference('reveal',!prefs.reveal);revealed.clear();syncReveal();}if(action==='help')help();if(action==='fullscreen')actions.fullscreen?.();if(action==='mode')actions.mode?.();}
   document.querySelectorAll('[data-action]').forEach(el=>el.onclick=()=>doAction(el.dataset.action));$('quality').onchange=e=>{preference('quality',e.target.value);actions.quality?.(prefs.quality);};
-  $('start').onclick=()=>actions.goTo?.(0);$('explore-start').onclick=()=>actions.explore?.();$('prev').onclick=()=>actions.prev?.();$('next').onclick=()=>actions.next?.();$('era').onchange=e=>{$('cutaway').checked=false;actions.era?.(e.target.value);};$('cutaway').onchange=e=>actions.cutaway?.(e.target.checked);
-  $('panel-toggle').onclick=()=>preference('collapsed',!prefs.collapsed);$('question').onclick=()=>{const para=PARAGRAPHS.find(p=>p.id===currentBeat.para);modal(`第${para.num}段・想一想`,para.question);};$('card-close').onclick=()=>$('card').hidden=true;$('dialog-close').onclick=()=>$('dialog').close();$('dialog').onclick=e=>{if(e.target===$('dialog'))$('dialog').close();};$('menu-toggle').onclick=()=>{const open=document.body.classList.toggle('menu-open');$('menu-toggle').setAttribute('aria-expanded',String(open));};document.querySelector('.brand').onclick=e=>{e.preventDefault();actions.cover?.();};
+  $('start').onclick=()=>actions.goTo?.(0);$('explore-start').onclick=()=>actions.explore?.();$('prev').onclick=()=>navigate(-1);$('next').onclick=()=>navigate(1);$('era').onchange=e=>{$('cutaway').checked=false;actions.era?.(e.target.value);};$('cutaway').onchange=e=>actions.cutaway?.(e.target.checked);
+  $('panel-toggle').onclick=()=>preference('collapsed',!prefs.collapsed);$('card-close').onclick=()=>$('card').hidden=true;$('dialog-close').onclick=()=>$('dialog').close();$('dialog').onclick=e=>{if(e.target===$('dialog'))$('dialog').close();};$('menu-toggle').onclick=()=>{const open=document.body.classList.toggle('menu-open');$('menu-toggle').setAttribute('aria-expanded',String(open));};document.querySelector('.brand').onclick=e=>{e.preventDefault();actions.cover?.();};
   document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea,[contenteditable="true"]')||$('dialog').open)return;if(e.target.closest('button,[role="button"]')&&(e.key==='Enter'||e.key===' '))return;
     const k=e.key.toLowerCase();let handled=true;
-    if(['arrowright','arrowdown','pagedown',' ','enter'].includes(k)&&mode==='guide')actions.next?.();else if(['arrowleft','arrowup','pageup','backspace'].includes(k)&&mode==='guide')actions.prev?.();else if(k==='home')actions.goTo?.(0);else if(k==='end')actions.goTo?.(BEATS.length-1);else if(/^[1-6]$/.test(k))actions.goTo?.(BEATS.findIndex(b=>b.para===`p${k}`));else if(k==='h')preference('collapsed',!prefs.collapsed);else if(k==='g')doAction('gloss');else if(k==='m')doAction('sound');else if(k==='e')doAction('mode');else if(k==='f')doAction('fullscreen');else if(k==='?')help();else handled=false;if(handled)e.preventDefault();
+    if(['arrowright','arrowdown','pagedown',' ','enter'].includes(k)&&mode==='guide')navigate(1);else if(['arrowleft','arrowup','pageup','backspace'].includes(k)&&mode==='guide')navigate(-1);else if(k==='home')actions.goTo?.(0);else if(k==='end')actions.goTo?.(BEATS.length-1);else if(/^[1-6]$/.test(k))actions.goTo?.(BEATS.findIndex(b=>b.para===`p${k}`));else if(k==='h')preference('collapsed',!prefs.collapsed);else if(k==='g')doAction('gloss');else if(k==='b')doAction('reveal');else if(k==='m')doAction('sound');else if(k==='e')doAction('mode');else if(k==='f')doAction('fullscreen');else if(k==='?')help();else handled=false;if(handled)e.preventDefault();
   });
-  let touch=null;$('reading').addEventListener('touchstart',e=>touch=[e.touches[0].clientX,e.touches[0].clientY],{passive:true});$('reading').addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){dx<0?actions.next?.():actions.prev?.();}touch=null;},{passive:true});
+  let touch=null;$('reading').addEventListener('touchstart',e=>touch=[e.touches[0].clientX,e.touches[0].clientY],{passive:true});$('reading').addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){navigate(dx<0?1:-1);}touch=null;},{passive:true});
   applyPreferences();return {$,prefs,actions,toast,showGuide,setMode,setEra,card,clearCard:()=>$('card').hidden=true,exploreLabels,positionLabels,bark,help,setFade(v){$('fade-layer').style.opacity=String(v*.45);},ready(){ $('start').disabled=false;$('start').textContent='開始導覽 →';$('explore-start').disabled=false;},effectCaption(state,age){let text='';if(state.timeLapse==='grow'&&age<7.5)text='歲月流轉……';if(state.fire)text=age<9.6?['第一次……','第二次……','第三次……','第四次……'][Math.min(3,Math.floor(age/2.4))]:'四遭火，軒仍安然';if($('effect-caption').textContent!==text)$('effect-caption').textContent=text;},fallback(message){$('webgl-message').hidden=false;$('webgl-message').textContent=message;document.body.classList.add('no-webgl');}};
 }
