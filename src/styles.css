@@ -38,3 +38,23 @@
 .supplement-gloss button{display:block;color:white;border:0;padding:0;font-size:.8em;line-height:1.5;text-align:left}
 .supplement-gloss button:hover{background:#ffffff26}
 @media(max-width:759px){#subtitle{line-height:2.25;max-height:36vh;padding-bottom:1.1em}.supplement-gloss{max-width:65vw}#para-num{font-size:13px}}
+#subtitle{font-size:clamp(28px,2.9vw,46px);padding-bottom:1.35em}
+#gloss{font-size:clamp(17px,1.55vw,26px);color:#4f5946}
+#passage{font-size:26px}
+.note-term{text-decoration-color:#c0392b99}
+.note-number{font-size:.5em;color:#c0392b;font-weight:600}
+#passage .note-number{font-size:.62em}
+.supplement-detail{font-size:.48em}
+.supplement-gloss{font-size:.6em}
+dialog{width:min(720px,92vw)}
+dialog h2{font-size:36px}
+dialog p{font-size:22px;line-height:1.85;color:#2c332b}
+dialog table{font-size:15px}
+#dialog.note-modal{border-top:6px solid #c0392b}
+#dialog.note-modal h2{color:#b0302a;margin-bottom:14px}
+.note-label{display:inline-block;margin-bottom:6px;padding:2px 12px;border:1px solid #c0392b;border-radius:99px;color:#c0392b;font-size:15px;letter-spacing:.1em}
+#dialog.note-modal p:not(.blue-extra){font-size:26px;font-family:var(--kai);color:#1f2a22}
+@media(min-width:1600px){#passage{font-size:30px}}
+@media(max-width:1200px){#passage{font-size:24px}}
+@media(max-height:800px) and (min-width:760px){#passage{font-size:23px}}
+@media(max-width:759px){#subtitle{font-size:28px}#gloss{font-size:16px}#passage{font-size:21px}dialog{padding:28px 22px}dialog p{font-size:18px}#dialog.note-modal p:not(.blue-extra){font-size:21px}}

@@ -8,7 +8,7 @@ export function createRenderer(container,light,onQuality,preference) {
   renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;
   container.append(renderer.domElement);
   const camera=new T.PerspectiveCamera(42,1,.1,400);camera.position.set(22,17,26);
-  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,-1);controls.enableDamping=false;
+  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,-1);controls.enableDamping=false;controls.zoomToCursor=true;
   controls.minDistance=1.5;controls.maxDistance=135;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.08;
   let dirty=true,flight=null,dragging=false,orbit=false,last=0,elapsed=0,mode='cover',warming=false;
   const start=new T.Vector3(),end=new T.Vector3(),fromTarget=new T.Vector3(),toTarget=new T.Vector3();

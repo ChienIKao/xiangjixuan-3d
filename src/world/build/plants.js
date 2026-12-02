@@ -7,18 +7,21 @@ export function tree(parent,pos,height=3.2,leaf='leaf') {
   for(let i=0;i<4;i++){const angle=i*Math.PI/2+.35,start=new T.Vector3(0,center-1,0),end=new T.Vector3(Math.cos(angle)*radius*.45,center-.12,Math.sin(angle)*radius*.45),delta=end.clone().sub(start),branch=cylinder(g,...start.clone().add(end).multiplyScalar(.5).toArray(),.07,.115,delta.length(),'wood');branch.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());}
   for(let i=0;i<61;i++){const angle=i*2.399,r=(radius-.45)*Math.sqrt(i/60),x=Math.cos(angle)*r,z=Math.sin(angle)*r,y=center+.13*(1-r/radius)+(i%3-1)*.10;
     canopy.push([x,y,z,.55,depth*(.82-.22*r/radius),.53,0,angle,0]);
-    if(isLoquat&&i%9===0)fruit.push([x,y-depth*.78,z,.055,.065,.055]);
+    if(isLoquat){const sy=depth*(.82-.22*r/radius);for(let k=0;k<9;k++){const u=((i*7+k*3)%11)/10,dy=-.3+u*1.2,around=angle+k*.698+i*.37,flat=Math.sqrt(Math.max(0,1-dy*dy)),px=x+Math.cos(around)*flat*.55*.97,py=y+dy*sy*.97,pz=z+Math.sin(around)*flat*.53*.97;
+      for(let c=0;c<3;c++)fruit.push([px+Math.cos(c*2.1+k)*.07,py-c*.05,pz+Math.sin(c*2.1+k)*.07,.08,.095,.08,0,c+k,0]);}}
   }
   const leaves=instances(g,new T.IcosahedronGeometry(1,1),leaf,canopy),color=new T.Color();
   canopy.forEach((_,i)=>leaves.setColorAt(i,color.set(['#e8edcc','#ffffff','#bfceac','#d3dcba'][i%4])));
   // Dark lower facets give depth without adding another shell.
   const geo=leaves.geometry,colors=new Float32Array(geo.attributes.position.count*3);for(let i=0;i<geo.attributes.position.count;i++){const shade=geo.attributes.position.getY(i)<0?.7:1;colors.set([shade,shade,shade],i*3);}geo.setAttribute('color',new T.BufferAttribute(colors,3));leaves.material=leaves.material.clone();leaves.material.vertexColors=true;leaves.material.color.set(isLoquat?'#6b8847':'#668348');
-  if(fruit.length)instances(g,new T.IcosahedronGeometry(1,0),'#d9a44a',fruit);
+  let fruits=null;
+  if(fruit.length){fruits=instances(g,new T.IcosahedronGeometry(1,0),'#ffffff',fruit);fruits.castShadow=false;fruit.forEach((_,i)=>fruits.setColorAt(i,color.set(['#f2a93b','#e8922c','#f6c04a','#dd8a2a'][i%4])));}
   let growth=()=>{};
   if(isLoquat){
     const mature=canopy.map(p=>[...p]),transform=new T.Object3D();let lastGrowth=-1;
     growth=value=>{const q=T.MathUtils.smoothstep(value,.12,1);if(q===lastGrowth)return;lastGrowth=q;
       canopy.forEach((p,i)=>{const j=i%22,angle=j*2.399,r=height*.43*Math.sqrt((j+.5)/22),seed=[Math.cos(angle)*r,height*(.8+.16*(1-r/(height*.5)))+(j%3-1)*height*.065,Math.sin(angle)*r,height*.16,height*.085,height*.14,0,angle,0];const target=mature[i];const v=seed.map((n,k)=>T.MathUtils.lerp(n,target[k],q));transform.position.set(...v.slice(0,3));transform.scale.set(...v.slice(3,6));transform.rotation.set(...v.slice(6));transform.updateMatrix();leaves.setMatrixAt(i,transform.matrix);});leaves.instanceMatrix.needsUpdate=true;
+      const ripe=T.MathUtils.smoothstep(q,.75,1);fruits.visible=ripe>0;if(ripe>0){fruit.forEach((p,i)=>{transform.position.set(...p.slice(0,3));transform.scale.set(p[3]*ripe,p[4]*ripe,p[5]*ripe);transform.rotation.set(...p.slice(6));transform.updateMatrix();fruits.setMatrixAt(i,transform.matrix);});fruits.instanceMatrix.needsUpdate=true;}
     };
   }
   consolidate(g,false);
