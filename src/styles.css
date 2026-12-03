@@ -58,3 +58,12 @@ dialog table{font-size:15px}
 @media(max-width:1200px){#passage{font-size:24px}}
 @media(max-height:800px) and (min-width:760px){#passage{font-size:23px}}
 @media(max-width:759px){#subtitle{font-size:28px}#gloss{font-size:16px}#passage{font-size:21px}dialog{padding:28px 22px}dialog p{font-size:18px}#dialog.note-modal p:not(.blue-extra){font-size:21px}}
+.navigation>button{width:52px;height:40px;font-size:24px}
+#timeline{gap:22px}
+.timeline-group{gap:9px}
+.timeline-group>span{font-size:15px}
+.timeline-group button{width:13px;height:13px}
+.timeline-group button:before{inset:-10px -5px}
+#counter{font-size:15px}
+@media(max-width:1200px){#timeline{gap:14px}.timeline-group{gap:6px}.timeline-group button{width:11px;height:11px}}
+@media(max-width:759px){.navigation>button{width:42px;height:36px}.timeline-group button{width:11px;height:11px}#counter{font-size:12px}}

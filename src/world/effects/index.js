@@ -9,7 +9,7 @@ export function createEffects(scene){
   const groups={};for(const key of ['compass','measure','blocked','reflect','focus','well','rain','fire','footsteps']){groups[key]=new T.Group();scene.add(groups[key]);}
   for(const [text,p] of [['北',[0,.08,1.7]],['南',[0,.08,9]],['東',[3,.08,6]],['西',[-3,.08,6]]])label(groups.compass,text,p,.45);
   label(groups.compass,'門窗朝北',[0,.2,2.5],.8);
-  for(const z of [4.5,7.5])line(groups.measure,[[-1.55,.54,z],[1.55,.54,z]],'#a87c3e');line(groups.measure,[[-1.55,.54,4.5],[-1.55,.54,7.5]],'#a87c3e');label(groups.measure,'一丈 ≈ 3.1 公尺',[0,.65,6.1],.85);
+  for(const z of [4.5,7.5])line(groups.measure,[[-1.55,.54,z],[1.55,.54,z]],'#a87c3e');line(groups.measure,[[-1.55,.54,4.5],[-1.55,.54,7.5]],'#a87c3e');label(groups.measure,'一丈＝十尺 ≈ 3.3 公尺',[0,.65,6.1],.85);
   mesh(new T.ConeGeometry(.16,1.4,6),'wood',groups.measure,[1.2,1.2,6.8]);
   const sun=mesh(new T.SphereGeometry(.9,12,8),new T.MeshBasicMaterial({color:'#ffdb87'}),groups.blocked,[0,10,15]);
   sun.add(glowSprite('#ffdc87',4));const blockedRay=lightPath(groups.blocked,[[0,10,15],[0,3.5,7.8]]);label(groups.blocked,'北向：照不到陽光',[0,4.9,5],1);
