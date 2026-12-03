@@ -6,9 +6,10 @@ function line(parent,points,color='#d6af65',dashed=false){const g=new T.BufferGe
 function label(parent,text,pos){const anchor=new T.Object3D();anchor.position.set(...pos);anchor.userData.label=text;parent.add(anchor);return anchor;}
 function lightPath(parent,points){const group=new T.Group();parent.add(group);const curve=new T.CurvePath();for(let i=1;i<points.length;i++)curve.add(new T.LineCurve3(new T.Vector3(...points[i-1]),new T.Vector3(...points[i])));const ribbon=new T.Mesh(new T.TubeGeometry(curve,24,.075,4,false),new T.MeshBasicMaterial({color:'#ffe2a0',transparent:true,opacity:.24,depthWrite:false,blending:T.AdditiveBlending}));group.add(ribbon);const dots=new T.InstancedMesh(new T.IcosahedronGeometry(.075,0),new T.MeshBasicMaterial({color:'#fff0b0',blending:T.AdditiveBlending}),16);dots.frustumCulled=false;group.add(dots);const transform=new T.Object3D();return {update(t,newPoints){if(newPoints&&(!curve.curves[0].v1.equals(new T.Vector3(...newPoints[0]))||!curve.curves[0].v2.equals(new T.Vector3(...newPoints[1])))){curve.curves[0].v1.fromArray(newPoints[0]);curve.curves[0].v2.fromArray(newPoints[1]);curve.updateArcLengths();ribbon.geometry.dispose();ribbon.geometry=new T.TubeGeometry(curve,12,.075,4,false);}for(let i=0;i<16;i++){transform.position.copy(curve.getPoint((i/16+t*.25)%1));transform.updateMatrix();dots.setMatrixAt(i,transform.matrix);}dots.instanceMatrix.needsUpdate=true;}};}
 export function createEffects(scene){
-  const groups={};for(const key of ['compass','measure','blocked','reflect','focus','well','rain','fire','footsteps']){groups[key]=new T.Group();scene.add(groups[key]);}
+  const groups={};for(const key of ['compass','measure','blocked','reflect','focus','well','rain','fire','footsteps','plantNames']){groups[key]=new T.Group();scene.add(groups[key]);}
   for(const [text,p] of [['北',[0,.08,1.7]],['南',[0,.08,9]],['東',[3,.08,6]],['西',[-3,.08,6]]])label(groups.compass,text,p,.45);
   label(groups.compass,'門窗朝北',[0,.2,2.5],.8);
+  for(const [text,p] of [['蘭',[-.95,1.15,2.5]],['桂',[-4,2.1,-1.2]],['竹',[4.2,2.8,2.4]],['木',[-3.7,2.7,2]]])label(groups.plantNames,text,p);
   for(const z of [4.5,7.5])line(groups.measure,[[-1.55,.54,z],[1.55,.54,z]],'#a87c3e');line(groups.measure,[[-1.55,.54,4.5],[-1.55,.54,7.5]],'#a87c3e');label(groups.measure,'一丈＝十尺 ≈ 3.3 公尺',[0,.65,6.1],.85);
   mesh(new T.ConeGeometry(.16,1.4,6),'wood',groups.measure,[1.2,1.2,6.8]);
   const sun=mesh(new T.SphereGeometry(.9,12,8),new T.MeshBasicMaterial({color:'#ffdb87'}),groups.blocked,[0,10,15]);
@@ -41,7 +42,7 @@ export function createEffects(scene){
   const waves=[];for(let i=0;i<3;i++){const m=focus.clone();m.material=focus.material.clone();groups.footsteps.add(m);waves.push(m);}label(groups.footsteps,'足音',[0,1.4,3.8],.6);
   for(const g of Object.values(groups))g.traverse(o=>{o.castShadow=false;});halo.castShadow=false;
   let state={},age=0,foot=0,focusLabel=null,currentTime=0;
-  function set(s){state=s;age=0;groups.compass.visible=s.compass;groups.measure.visible=s.measure;groups.blocked.visible=s.sun==='blocked';groups.reflect.visible=s.sun==='reflect';groups.rain.visible=s.rain;groups.fire.visible=s.fire;groups.footsteps.visible=s.footsteps;groups.well.visible=s.well;groups.focus.visible=!!s.focus;halo.visible=s.fire;
+  function set(s){state=s;age=0;groups.compass.visible=s.compass;groups.measure.visible=s.measure;groups.blocked.visible=s.sun==='blocked';groups.reflect.visible=s.sun==='reflect';groups.rain.visible=s.rain;groups.fire.visible=s.fire;groups.footsteps.visible=s.footsteps;groups.well.visible=s.well;groups.plantNames.visible=!!s.plantNames;groups.focus.visible=!!s.focus;halo.visible=s.fire;
     const p=PLACES.find(p=>p.id===s.focus);if(p){focus.position.set(p.pos[0],.08,p.pos[2]);if(focusLabel){groups.focus.remove(focusLabel);focusLabel.userData.element?.remove();}focusLabel=label(groups.focus,p.name,[p.pos[0],1,p.pos[2]],.7);}
     birth.array.fill(-100);birth.needsUpdate=true;
   }

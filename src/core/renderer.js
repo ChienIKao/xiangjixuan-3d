@@ -12,7 +12,7 @@ export function createRenderer(container,light,onQuality,preference) {
   controls.minDistance=1.5;controls.maxDistance=135;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.08;
   let dirty=true,flight=null,dragging=false,orbit=false,last=0,elapsed=0,mode='cover',warming=false;
   const start=new T.Vector3(),end=new T.Vector3(),fromTarget=new T.Vector3(),toTarget=new T.Vector3();
-  let layoutDirty=true,offsetTime=.3,offsetX=0,offsetY=0,fromX=0,fromY=0,toX=0,toY=0,stage=null;
+  let layoutDirty=true,offsetTime=.3,offsetX=0,offsetY=0,fromX=0,fromY=0,toX=0,toY=0,fromZoom=1,toZoom=1,stage=null;
   const debug=new URLSearchParams(location.search).has('debug'),frame=document.createElement('div');frame.id='stage-debug';frame.hidden=!debug;document.body.append(frame);
   const quality=new Quality(renderer,light,adjusted=>{dirty=true;resize();onQuality?.(adjusted);},preference);
   function resize(){const w=Math.max(1,container.clientWidth||innerWidth),h=Math.max(1,container.clientHeight||innerHeight);camera.aspect=w/h;renderer.setSize(w,h,false);camera.updateProjectionMatrix();layoutDirty=true;dirty=true;renderer.shadowMap.needsUpdate=true;}
@@ -33,8 +33,8 @@ export function createRenderer(container,light,onQuality,preference) {
     if(document.hidden||warming||!api.scene){last=0;return;}
     const dt=last?Math.min((now-last)/1000,.1):1/60;last=now;elapsed+=dt;
     let moved=false;
-    if(layoutDirty){const r=stageRect(container),w=container.clientWidth,h=container.clientHeight;fromX=offsetX;fromY=offsetY;toX=w/2-(r.left+r.right)/2;toY=h/2-(r.top+r.bottom)/2;offsetTime=0;stage=r;layoutDirty=false;frame.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.documentElement.style.setProperty('--stage-center-x',`${(r.left+r.right)/2}px`);document.documentElement.style.setProperty('--stage-top',`${r.top}px`);}
-    if(offsetTime<.3){offsetTime=Math.min(.3,offsetTime+dt);const q=ease(offsetTime/.3);offsetX=T.MathUtils.lerp(fromX,toX,q);offsetY=T.MathUtils.lerp(fromY,toY,q);camera.setViewOffset(container.clientWidth,container.clientHeight,offsetX,offsetY,container.clientWidth,container.clientHeight);moved=true;}
+    if(layoutDirty){const r=stageRect(container),w=container.clientWidth,h=container.clientHeight;fromX=offsetX;fromY=offsetY;toX=w/2-(r.left+r.right)/2;toY=h/2-(r.top+r.bottom)/2;fromZoom=camera.zoom;toZoom=w<760?1:Math.min(1,Math.max(.5,r.height/(h*.66)));offsetTime=0;stage=r;layoutDirty=false;frame.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.documentElement.style.setProperty('--stage-center-x',`${(r.left+r.right)/2}px`);document.documentElement.style.setProperty('--stage-top',`${r.top}px`);}
+    if(offsetTime<.3){offsetTime=Math.min(.3,offsetTime+dt);const q=ease(offsetTime/.3);offsetX=T.MathUtils.lerp(fromX,toX,q);offsetY=T.MathUtils.lerp(fromY,toY,q);camera.zoom=T.MathUtils.lerp(fromZoom,toZoom,q);camera.setViewOffset(container.clientWidth,container.clientHeight,offsetX,offsetY,container.clientWidth,container.clientHeight);moved=true;}
     if(flight){flight.time+=dt;const t=flight.duration?Math.min(1,flight.time/flight.duration):1;camera.position.lerpVectors(start,end,ease(t));controls.target.lerpVectors(fromTarget,toTarget,ease(t));controls.update();moved=true;if(t===1){flight=null;limits(false);}}
     else if(orbit&&!reducedMotion()){const x=camera.position.x-controls.target.x,z=camera.position.z-controls.target.z,a=dt*.035;camera.position.x=controls.target.x+x*Math.cos(a)+z*Math.sin(a);camera.position.z=controls.target.z+z*Math.cos(a)-x*Math.sin(a);controls.update();moved=true;}
     const result=update(dt,elapsed,moved||dirty)||{};

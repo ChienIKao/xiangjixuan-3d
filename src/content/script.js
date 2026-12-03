@@ -96,10 +96,11 @@ export const DEFAULT_STATE = {
   sun: 'none', // 'none' | 'blocked'（北向不能得日）| 'reflect'（日影反照）
   desk: 'normal', // 'normal' | 'shuffle'（每移案，顧視無可置者）
   well: false, // 高亮井（埳井之蛙）
+  plantNames: false, // 標出蘭、桂、竹、木
   timeLapse: null, // 'sunArc'（太陽由東到西）| 'grow'（枇杷樹慢慢長大）
 };
 
-export const TRANSIENT_KEYS = ['focus', 'compass', 'measure', 'sun', 'desk', 'well', 'timeLapse'];
+export const TRANSIENT_KEYS = ['focus', 'compass', 'measure', 'sun', 'desk', 'well', 'timeLapse', 'plantNames'];
 
 // 封面：今日的項脊軒（復葺後、枇杷樹已長大），鏡頭緩慢環繞。
 export const COVER = {
@@ -181,8 +182,8 @@ export const BEATS = [
     para: 'p1',
     text: '又雜植蘭、桂、竹、木於庭，舊時欄楯，亦遂增勝。',
     gloss: '又在庭院裡錯雜地種植了蘭花、桂樹、竹子、樹木，舊有的欄杆，因此增添了優美的景致。',
-    state: { plants: true, focus: 'railing' },
-    camera: { pos: [1.6, 3.2, -4.8], target: [0, 1.2, 2.4] },
+    state: { plants: true, focus: 'railing', plantNames: true },
+    camera: { pos: [0.4, 4, -6.6], target: [-0.5, 1.5, 2.2] },
   },
   {
     id: 'b8',

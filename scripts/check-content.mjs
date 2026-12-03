@@ -35,7 +35,7 @@ state(COVER.state,'封面');camera(COVER.camera,'封面');state(DEFAULT_STATE,'�
 // Independent reference fold checks all target states, including nonsequential jumps.
 for(const b of [...BEATS].reverse()){
   const i=BEATS.indexOf(b),expected=JSON.parse(JSON.stringify(DEFAULT_STATE));
-  for(let j=0;j<=i;j++){for(const k of ['focus','compass','measure','sun','desk','well','timeLapse'])expected[k]=DEFAULT_STATE[k];Object.assign(expected,BEATS[j].state||{});}
+  for(let j=0;j<=i;j++){for(const k of ['focus','compass','measure','sun','desk','well','timeLapse','plantNames'])expected[k]=DEFAULT_STATE[k];Object.assign(expected,BEATS[j].state||{});}
   try{assert.deepEqual(stateAt(b.id),expected);}catch{errors.push(`${b.id} 累積狀態不符`);}
   const e=explorationState(i);check(Object.keys(e.people).length===0&&!e.cutaway&&!e.fade&&!e.vast,`${b.id} 探索模式未清空狀態`);
 }
