@@ -41,7 +41,7 @@ async function init(){
     if(debug){debugTime+=dt;frames++;if(debugTime>.5){const info=view.renderer.info;ui.$('debug').textContent=`${Math.round(frames/debugTime)} FPS · ${info.render.calls} 繪製 · ${info.render.triangles.toLocaleString()} 三角形 · ${view.quality.mode==='auto'?'自動／':''}${view.quality.label}`;debugTime=0;frames=0;}}
   });
   else{let last=0;function tick(now){if(!document.hidden){const dt=last?Math.min(.1,(now-last)/1000):0;director.update(dt,now/1000);world.age+=dt;}last=now;requestAnimationFrame(tick);}requestAnimationFrame(tick);}
-  const readingGap=()=>{if(!ui.$('reading').hidden)document.documentElement.style.setProperty('--reading-height',`${innerHeight-ui.$('reading').getBoundingClientRect().top+20}px`);};const readingObserver=new ResizeObserver(readingGap);readingObserver.observe(ui.$('reading'));addEventListener('resize',readingGap);
+  const readingGap=()=>{if(document.body.classList.contains('reading-hidden'))document.documentElement.style.setProperty('--reading-height','110px');else if(!ui.$('reading').hidden)document.documentElement.style.setProperty('--reading-height',`${innerHeight-ui.$('reading').getBoundingClientRect().top+20}px`);};const readingObserver=new ResizeObserver(readingGap);readingObserver.observe(ui.$('reading'));addEventListener('resize',readingGap);
   window.__xjx={goTo:value=>director.goTo(value),next:()=>director.next(),prev:()=>director.prev(),getState:()=>JSON.parse(JSON.stringify(world.state)),getCamera:()=>view?.getCamera(),setCamera:spec=>view?.setCamera(spec),renderer:view?.renderer??null,quality:view?.quality??null};
   ui.ready();
 }
