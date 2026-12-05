@@ -116,3 +116,11 @@ body.reading-hidden[data-mode=guide] #reading-mini{display:flex}
 #toolbar #settings .setting-help{margin-top:8px;width:100%;height:38px;justify-content:center}
 #toolbar #settings .pill[aria-pressed=true]{background:#dce3d3;color:#354e3a}
 #show-reading{white-space:nowrap}
+#cover-qr{position:fixed;right:40px;bottom:40px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 12px 10px;background:#fbf8eef2;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px #37433218;cursor:zoom-in;font-size:15px;letter-spacing:.1em;color:#3e5948}
+#cover-qr[hidden]{display:none}
+#cover-qr svg{display:block;width:150px;height:150px}
+body.qr-zoomed:after{content:"";position:fixed;inset:0;z-index:29;background:#26302acc}
+body.qr-zoomed #cover-qr{right:50%;bottom:50%;transform:translate(50%,50%);z-index:30;padding:24px 24px 16px;cursor:zoom-out}
+body.qr-zoomed #cover-qr svg{width:min(70vh,70vw);height:min(70vh,70vw)}
+body.qr-zoomed #cover-qr span{font-size:24px}
+@media(max-width:759px){#cover-qr{display:none}}
