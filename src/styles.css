@@ -125,7 +125,7 @@ body.qr-zoomed #cover-qr svg{width:min(70vh,70vw);height:min(70vh,70vw)}
 body.qr-zoomed #cover-qr span{font-size:24px}
 @media(max-width:759px){#cover-qr{display:none}}
 .para-buttons{display:flex;gap:6px;flex-shrink:0}
-#paragraph-theme{font-size:12px;padding:3px 9px;border-color:#3f574655;color:#3f5746}
+#paragraph-theme{font-size:12px;padding:3px 9px;border-color:#0070c055;color:#0070c0}
 @media(min-width:760px){
 #timeline{min-width:0;gap:clamp(8px,1.2vw,22px)}
 .timeline-group{min-width:0;flex:0 1 auto;gap:clamp(3px,.5vw,9px)}
