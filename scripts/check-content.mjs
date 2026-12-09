@@ -11,7 +11,7 @@ function camera(c,label){check(!!c&&vector(c.pos)&&vector(c.target),`${label} �
 function state(s,label){for(const [key,value] of Object.entries(s||{}))check(key in DEFAULT_STATE,`${label} 未定義狀態 ${key}`);
   for(const [id,p] of Object.entries(s?.people||{})){check(vector(p.pos),`${label} ${id} 人物座標無效`);check(poses.has(p.pose),`${label} ${id} 姿勢無效`);if(p.path)check(Array.isArray(p.path)&&p.path.length>1&&p.path.every(a=>vector(a)),`${label} ${id} 路徑無效`);if(p.lookAt)check(vector(p.lookAt,2),`${label} ${id} 注視座標無效`);if(p.face!==undefined)check(Number.isFinite(p.face),`${label} ${id} 朝向無效`);}
 }
-for(const b of BEATS){check(!ids.has(b.id),`分句 id 重複：${b.id}`);ids.add(b.id);check(paras.has(b.para),`${b.id} 段落不存在`);camera(b.camera,b.id);state(b.state,b.id);}
+for(const b of BEATS){check(!ids.has(b.id),`分句 id 重複：${b.id}`);ids.add(b.id);check(paras.has(b.para),`${b.id} 段落不存在`);camera(b.camera,b.id);state(b.state,b.id);if(b.then){check(Number.isFinite(b.then.at)&&b.then.at>=0,`${b.id} then.at 無效`);state(b.then.state,`${b.id} then`);if(b.then.camera)camera(b.then.camera,`${b.id} then`);}}
 function located(item,label){
   const para=paras.get(item.p);check(!!para,`${label} 段落不存在：${item.p}`);if(!para)return null;
   const context=item.at===undefined?para.text:item.at;
@@ -35,9 +35,9 @@ state(COVER.state,'封面');camera(COVER.camera,'封面');state(DEFAULT_STATE,'�
 // Independent reference fold checks all target states, including nonsequential jumps.
 for(const b of [...BEATS].reverse()){
   const i=BEATS.indexOf(b),expected=JSON.parse(JSON.stringify(DEFAULT_STATE));
-  for(let j=0;j<=i;j++){for(const k of ['focus','compass','measure','sun','desk','well','timeLapse','plantNames'])expected[k]=DEFAULT_STATE[k];Object.assign(expected,BEATS[j].state||{});}
+  for(let j=0;j<=i;j++){for(const k of ['focus','compass','measure','sun','desk','well','timeLapse','plantNames'])expected[k]=DEFAULT_STATE[k];Object.assign(expected,BEATS[j].state||{});Object.assign(expected,BEATS[j].then?.state||{});}
   try{assert.deepEqual(stateAt(b.id),expected);}catch{errors.push(`${b.id} 累積狀態不符`);}
   const e=explorationState(i);check(Object.keys(e.people).length===0&&!e.cutaway&&!e.fade&&!e.vast,`${b.id} 探索模式未清空狀態`);
 }
-const copy=stateAt('b38');copy.people.test={};check(!stateAt('b38').people.test,'狀態副本污染');
+const last=BEATS.at(-1).id,copy=stateAt(last);copy.people.test={};check(!stateAt(last).people.test,'狀態副本污染');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}else console.log(`內容檢查通過：${META.title}，${PARAGRAPHS.length} 段、${BEATS.length} 句、${NOTES.length} 則注釋；累積狀態與探索狀態通過。`);

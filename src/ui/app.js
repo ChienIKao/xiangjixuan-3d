@@ -41,7 +41,7 @@ export function createUI(app,prefs){
     for(const [key,pressed] of [['vertical',prefs.vertical],['gloss',prefs.gloss],['sound',prefs.sound],['notes',notes],['reveal',prefs.stepReveal],['subtitles',prefs.subtitles]])document.querySelector(`#toolbar [data-action="${key}"]`).setAttribute('aria-pressed',String(pressed));
     $('quality').value=prefs.quality;$('text-scale').textContent=`${prefs.textScale}×`;document.querySelector('[data-action="vertical"] span').textContent=prefs.vertical?'直書':'橫書';document.querySelector('[data-action="sound"] span').textContent=prefs.sound?'開':'關';$('panel-toggle').textContent=prefs.collapsed?'‹':'›';$('panel-toggle').setAttribute('aria-label',prefs.collapsed?'展開原文面板':'收合原文面板');}
   for(const p of PARAGRAPHS){const group=document.createElement('div');group.className='timeline-group';const name=document.createElement('span');name.textContent=p.num;group.append(name);for(const b of BEATS.filter(b=>b.para===p.id)){const btn=document.createElement('button');btn.title=b.text;btn.setAttribute('aria-label',`第${p.num}段：${b.text}`);btn.dataset.beat=b.id;btn.onclick=()=>actions.goTo?.(b.id);group.append(btn);}$('timeline').append(group);}
-  for(const era of ERAS){const option=document.createElement('option');option.value=era.beat;option.textContent=era.name;$('era').append(option);}$('era').value='b38';
+  for(const era of ERAS){const option=document.createElement('option');option.value=era.beat;option.textContent=era.name;$('era').append(option);}$('era').value=BEATS.at(-1).id;
   const beatRanges=new Map();
   for(const para of PARAGRAPHS){let start=0;for(const beat of BEATS.filter(b=>b.para===para.id)){beatRanges.set(beat.id,{start,end:start+beat.text.length});start+=beat.text.length;}}
   function locate(item){const text=PARAGRAPHS.find(p=>p.id===item.p).text;const start=item.at===undefined?text.indexOf(item.key):text.indexOf(item.at)+item.at.indexOf(item.key);return {...item,start,end:start+item.key.length};}
@@ -56,7 +56,7 @@ export function createUI(app,prefs){
     $('subtitle').querySelectorAll('.supplement-term').forEach(el=>{const box=el.querySelector('.supplement-gloss');if(box){box.hidden=!revealed.has(Number(el.dataset.supplement));el.setAttribute('aria-expanded',String(!box.hidden));}});
     $('subtitle').classList.toggle('gloss-open',!!$('subtitle').querySelector('.supplement-gloss:not([hidden])'));positionGlosses();
     const index=BEATS.indexOf(currentBeat),items=supplementsFor(currentBeat).filter(s=>s.gloss);
-    const atStart=index===0&&!(prefs.stepReveal&&items.some(s=>revealed.has(s.id))),atEnd=index===BEATS.length-1&&!(prefs.stepReveal&&items.some(s=>!revealed.has(s.id)));
+    const atStart=index===0&&!(prefs.stepReveal&&items.some(s=>revealed.has(s.id))),atEnd=index===BEATS.length-1&&!actions.staged?.()&&!(prefs.stepReveal&&items.some(s=>!revealed.has(s.id)));
     document.querySelectorAll('.nav-prev').forEach(b=>b.disabled=atStart);document.querySelectorAll('.nav-next').forEach(b=>b.disabled=atEnd);
     const para=PARAGRAPHS.findIndex(p=>p.id===currentBeat.para);$('para-prev').disabled=para===0;$('para-next').disabled=para===PARAGRAPHS.length-1;
   }
@@ -70,7 +70,7 @@ export function createUI(app,prefs){
     if(mode==='guide'){
       const items=supplementsFor(currentBeat).filter(s=>s.gloss);
       if(prefs.stepReveal){const item=direction>0?items.find(s=>!revealed.has(s.id)):[...items].reverse().find(s=>revealed.has(s.id));if(item){toggleSupplement(item);return;}}
-      const index=BEATS.indexOf(currentBeat);if(index+direction<0||index+direction>=BEATS.length)return;
+      const index=BEATS.indexOf(currentBeat);if(index+direction<0||index+direction>=BEATS.length){if(direction>0&&actions.staged?.())actions.next?.();return;}
       backTo=direction<0&&prefs.stepReveal?BEATS[index-1].id:null;
     }
     direction>0?actions.next?.():actions.prev?.();
@@ -149,5 +149,5 @@ export function createUI(app,prefs){
     if(['arrowright','arrowdown','pagedown',' ','enter'].includes(k)&&mode==='guide')navigate(1);else if(['arrowleft','arrowup','pageup','backspace'].includes(k)&&mode==='guide')navigate(-1);else if(k==='home')actions.goTo?.(0);else if(k==='end')actions.goTo?.(BEATS.length-1);else if(/^[1-6]$/.test(k))actions.goTo?.(BEATS.findIndex(b=>b.para===`p${k}`));else if(k==='h')preference('collapsed',!prefs.collapsed);else if(k==='g')doAction('gloss');else if(k==='b')doAction('reveal');else if(k==='m')doAction('sound');else if(k==='s')doAction('subtitles');else if(k==='-')doAction('smaller');else if(k==='='||k==='+')doAction('bigger');else if(k==='e')doAction('mode');else if(k==='f')doAction('fullscreen');else if(k==='?')help();else if(k==='escape'&&!$('settings').hidden)setSettings(false);else if(k==='escape'&&document.body.classList.contains('qr-zoomed'))document.body.classList.remove('qr-zoomed');else handled=false;if(handled)e.preventDefault();
   });
   let touch=null;$('reading').addEventListener('touchstart',e=>touch=[e.touches[0].clientX,e.touches[0].clientY],{passive:true});$('reading').addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5){navigate(dx<0?1:-1);}touch=null;},{passive:true});
-  applyPreferences();return {$,prefs,actions,toast,showGuide,setMode,setEra,card,clearCard:()=>$('card').hidden=true,exploreLabels,positionLabels,bark,help,setFade(v){$('fade-layer').style.opacity=String(v*.45);},ready(){ $('start').disabled=false;$('start').textContent='開始導覽 →';$('explore-start').disabled=false;},effectCaption(state,age){let text='';if(state.timeLapse==='grow'&&age<7.5)text='歲月流轉……';if(state.fire)text=age<9.6?['第一次……','第二次……','第三次……','第四次……'][Math.min(3,Math.floor(age/2.4))]:'四遭火，軒仍安然';if($('effect-caption').textContent!==text)$('effect-caption').textContent=text;},fallback(message){$('webgl-message').hidden=false;$('webgl-message').textContent=message;document.body.classList.add('no-webgl');}};
+  applyPreferences();return {$,prefs,actions,toast,showGuide,syncNavigation:syncReveal,setMode,setEra,card,clearCard:()=>$('card').hidden=true,exploreLabels,positionLabels,bark,help,setFade(v){$('fade-layer').style.opacity=String(v*.45);},ready(){ $('start').disabled=false;$('start').textContent='開始導覽 →';$('explore-start').disabled=false;},effectCaption(state,age){let text='';if(state.timeLapse==='grow'&&age<7.5)text='歲月流轉……';if(state.fire)text=age<9.6?['第一次……','第二次……','第三次……','第四次……'][Math.min(3,Math.floor(age/2.4))]:'四遭火，軒仍安然';if($('effect-caption').textContent!==text)$('effect-caption').textContent=text;},fallback(message){$('webgl-message').hidden=false;$('webgl-message').textContent=message;document.body.classList.add('no-webgl');}};
 }

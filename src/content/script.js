@@ -134,6 +134,7 @@ export const COVER = {
 // gloss：語譯（預設隱藏，老師可切換顯示）。
 // bubbles：人物對白泡泡；card：畫面上的說明卡；sfx：一次性音效（at = 延遲秒數）。
 // camera.dur：鏡頭移動秒數（預設 1.8）。delay：個別狀態延遲幾秒才開始變化。
+// then：同一句的第二段畫面，at 秒後自動接著播（按下一句也會立刻接上）；state 是疊在本句之上的補丁，camera 是第二段的鏡頭。
 export const BEATS = [
   // ===== 第一段 =====
   {
@@ -555,8 +556,8 @@ export const BEATS = [
   {
     id: 'b37',
     para: 'p6',
-    text: '庭有枇杷樹，吾妻死之年所手植也，',
-    gloss: '庭院裡有棵枇杷樹，是我妻子去世那年她親手栽種的，',
+    text: '庭有枇杷樹，吾妻死之年所手植也，今已亭亭如蓋矣。',
+    gloss: '庭院裡有棵枇杷樹，是我妻子去世那年她親手栽種的，現在已經高聳直立，枝葉茂盛得像把大傘。',
     state: {
       sky: 'grey',
       roof: 'broken',
@@ -568,23 +569,20 @@ export const BEATS = [
       people: { wife: { pos: [-0.85, 0, 0.55], lookAt: [-1.4, 0.1], pose: 'plant', memory: true } },
     },
     camera: { pos: [2.0, 3.0, -1.8], target: [-1.1, 0.5, 0.35] },
-  },
-  {
-    id: 'b38',
-    para: 'p6',
-    text: '今已亭亭如蓋矣。',
-    gloss: '現在已經高聳直立，枝葉茂盛得像把大傘。',
-    state: {
-      sky: 'spring',
-      roof: 'repaired',
-      rebuilt: true,
-      decay: 0,
-      loquat: 1,
-      fade: 0,
-      timeLapse: 'grow',
-      people: {},
+    then: {
+      at: 6,
+      state: {
+        sky: 'spring',
+        roof: 'repaired',
+        rebuilt: true,
+        decay: 0,
+        loquat: 1,
+        fade: 0,
+        timeLapse: 'grow',
+        people: {},
+      },
+      camera: { pos: [6.5, 5.5, -1.8], target: [-1.4, 2.4, 0.6], dur: 8 },
     },
-    camera: { pos: [6.5, 5.5, -1.8], target: [-1.4, 2.4, 0.6], dur: 8 },
   },
 ];
 
@@ -708,7 +706,7 @@ export const PLACES = [
   { id: 'hall', name: '廳', pos: [0, 7.0, -9.25], beat: 'b14', desc: '家族的廳堂。分家之後，「雞棲於廳」。' },
   { id: 'osmanthus', name: '桂', pos: [-3.7, 3.7, 2.0], beat: 'b10', desc: '三五之夜，明月半牆，桂影斑駁。' },
   { id: 'bamboo', name: '竹', pos: [4.2, 5.0, 2.4], beat: 'b7', desc: '又雜植蘭、桂、竹、木於庭。' },
-  { id: 'loquat', name: '枇杷樹', pos: [-1.4, 5.0, 0.1], beat: 'b38', desc: '吾妻死之年所手植也，今已亭亭如蓋矣。', requires: 'loquat' },
+  { id: 'loquat', name: '枇杷樹', pos: [-1.4, 5.0, 0.1], beat: 'b37', desc: '吾妻死之年所手植也，今已亭亭如蓋矣。', requires: 'loquat' },
   { id: 'well', name: '井', pos: [-3.6, 1.3, -4.4], beat: 'b31', desc: '項脊生自比「埳井之蛙」。' },
 ];
 
@@ -721,5 +719,5 @@ export const ERAS = [
   { id: 'wife', name: '妻子在時', beat: 'b32' },
   { id: 'decayed', name: '室壞不修', beat: 'b34' },
   { id: 'rebuilt', name: '復葺之後', beat: 'b35' },
-  { id: 'today', name: '亭亭如蓋', beat: 'b38' },
+  { id: 'today', name: '亭亭如蓋', beat: 'b37' },
 ];
