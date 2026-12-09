@@ -104,7 +104,7 @@ export function createUI(app,prefs){
     }
     return fragment;
   }
-  function passage(beat){const para=PARAGRAPHS.find(p=>p.id===beat.para);$('para-num').textContent=`第${para.num}段`;$('chapter-chip').textContent=`第${para.num}段`;$('paragraph-extra').hidden=!para.extra;$('paragraph-theme').hidden=!para.theme;$('paragraph-theme').onclick=()=>modal(`第${para.num}段・段旨`,textBody([[para.theme,true]]));$('paragraph-extra').onclick=()=>modal(`第${para.num}段・補充`,textBody([[para.extra,true]]));$('passage').replaceChildren();
+  function passage(beat){const para=PARAGRAPHS.find(p=>p.id===beat.para);$('para-num').textContent=`第${para.num}段`;$('chapter-chip').textContent=`第${para.num}段`;$('paragraph-extra').hidden=!para.extra;$('paragraph-theme').hidden=!para.theme;$('paragraph-theme').onclick=()=>modal(`第${PARAGRAPHS.filter(p=>p.theme===para.theme).map(p=>p.num).join('、')}段・段旨`,textBody([[para.theme,true]]));$('paragraph-extra').onclick=()=>modal(`第${para.num}段・補充`,textBody([[para.extra,true]]));$('passage').replaceChildren();
     for(const b of BEATS.filter(b=>b.para===beat.para)){const el=document.createElement('span');el.className='sentence'+(b.id===beat.id?' current':'');el.dataset.beat=b.id;el.tabIndex=0;el.role='button';el.setAttribute('aria-label',`跳到${b.id}：${b.text}`);if(b.id===beat.id)el.setAttribute('aria-current','step');el.append(annotatedText(b));el.onclick=()=>actions.goTo?.(b.id);el.onkeydown=e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();actions.goTo?.(b.id);}};$('passage').append(el);}
     requestAnimationFrame(()=>{$('passage').querySelector('.current')?.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});});
   }
